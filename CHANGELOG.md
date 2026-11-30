@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.4.0] - 2026-12-01
+
+### Added
+
+- Typed `ui` and `paginationUi` class maps for table structure, controls,
+  selection, loading/error/empty states, and pagination. Overrides merge with
+  the default Tailwind classes through `cn()`; the existing default appearance
+  and events remain available.
+- `embedded` mode removes the outer padding/gap and nested card border/radius
+  when the host page supplies its own shell.
+- Exported `DataTableUi` and `DataTablePaginationUi` interfaces. Named parts
+  accept strings, arrays, and conditional class objects through `ClassValue`.
+- Reactive styling overrides for both `DataTable` and standalone
+  `DataTablePagination`, including active-page and selected-row styles.
+- Build, public type-contract, and eight component interaction cases via
+  `npm test`.
+- README examples for app-owned styling presets, migration from DOM-based CSS
+  selectors, and library build/test commands.
+
+### Changed
+
+- Hide the toolbar when search is disabled and no filter/header slots are
+  supplied. Consumers should remove CSS overrides that target the first child
+  to hide the former empty toolbar; otherwise those selectors can hide the
+  table container after the toolbar is removed.
+- Existing column renderers, row-class callbacks, slots, and events retain
+  their contracts. Class overrides use default → embedded → named-part order;
+  row-class callbacks remain last. No stylesheet or product-specific theme is
+  added to the package.
+
 ## [0.3.0] - 2026-09-08
 
 ### Changed

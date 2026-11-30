@@ -9,6 +9,13 @@ Vue 3 DataTable components for Laravel pagination with TanStack Query and TanSta
 
 > **Companion Package**: This package works together with [`@toniel/laravel-tanstack-pagination`](https://github.com/toniel/laravel-tanstack-pagination) - the core composables library.
 
+## Styling API (0.4.0)
+
+Version `0.4.0` adds `ui`, `paginationUi`, and `embedded` for appearance
+customization. Published versions through `0.3.0` do not include these props.
+See [Customizing appearance](#customizing-appearance) for examples and the CSS
+migration guide.
+
 ## Installation
 
 ```bash
@@ -160,12 +167,156 @@ const {
 </template>
 ```
 
+## Customizing appearance
+
+`ui` and `paginationUi` provide typed Tailwind class overrides without depending
+on the component's internal DOM structure. Defaults are merged first through
+`clsx` and `tailwind-merge`; conflicting utilities in your overrides win.
+Strings, arrays, and conditional class objects are supported. Omitted parts keep
+their default styles, and changing either object updates the component reactively.
+
+```vue
+<script setup lang="ts">
+import {
+  DataTable,
+  type DataTableUi,
+  type DataTablePaginationUi,
+} from '@toniel/laravel-tanstack-datatable'
+
+const tableUi = {
+  thead: 'bg-slate-50',
+  th: 'h-auto px-[18px] py-[11px] text-[10px] font-extrabold uppercase tracking-wider text-slate-500',
+  sortButton: 'p-0 hover:bg-transparent',
+  td: 'px-[18px] py-[14px] text-sm text-slate-700',
+  tr: 'hover:bg-slate-50',
+} satisfies DataTableUi
+
+const paginationUi = {
+  root: 'bg-slate-50 px-5 py-4',
+  nav: 'gap-1 space-x-0 shadow-none',
+  pageButton: 'rounded-md',
+  pageButtonActive: 'border-blue-900 bg-blue-900 text-white',
+} satisfies DataTablePaginationUi
+</script>
+
+<template>
+  <!-- The parent supplies the card and external filters. -->
+  <section class="overflow-hidden rounded-xl border bg-white">
+    <DataTable
+      embedded
+      :ui="tableUi"
+      :pagination-ui="paginationUi"
+      :show-search="false"
+      :columns="columns"
+      :data="rows"
+      :pagination="pagination"
+      @page-change="handlePageChange"
+      @per-page-change="handlePerPageChange"
+      @sort-change="handleSortChange"
+    />
+  </section>
+</template>
+```
+
+`columns`, `rows`, `pagination`, and the event handlers above are supplied by
+your existing table query. Keep application colors and presets in your app; the
+library provides styling hooks rather than product-specific themes. Tailwind
+must scan your preset files as well as the package's `dist` (see Tailwind Setup).
+Existing CSS theme variables such as `--primary`, `--border`, and `--muted`
+continue to work.
+
+### Layout and table parts
+
+`embedded` defaults to `false`. Enabling it removes the outer padding/gap and
+nested card border/radius; custom `ui` overrides are applied after this preset.
+It does not hide search, filters, selection controls, loading states, or pagination.
+The toolbar is omitted only when search is hidden and neither the `filters` nor
+`header` slot is supplied. Remove old CSS that hides the first child or assumes
+a fixed wrapper hierarchy when switching to this API.
+
+Available `DataTableUi` keys:
+
+| Area | Keys |
+| --- | --- |
+| Layout and controls | `root`, `toolbar`, `toolbarStart`, `toolbarEnd`, `searchWrapper`, `searchInput`, `filters` |
+| Table structure | `container`, `scrollArea`, `table`, `thead`, `headerRow`, `th`, `headerContent`, `tbody`, `tr`, `td`, `tfoot`, `footerCell` |
+| Sorting | `sortButton`, `sortIcon`, `sortIconActive` |
+| Selection | `selectedRow`, `selection`, `selectionSummary`, `selectionCount`, `selectionIds`, `selectionActions`, `clearSelectionButton` |
+| Loading | `loading`, `loadingSpinner`, `loadingText`, `loadingOverlay`, `loadingOverlaySpinner`, `loadingOverlayText` |
+| Error | `error`, `errorTitle`, `errorIcon`, `errorMessage`, `retryButton`, `retryIcon` |
+| Empty result | `emptyCell`, `emptyContent`, `emptyIcon` |
+
+`tr` styles every body row; `selectedRow` styles selected rows. Existing
+`rowClassName` strings/functions are still applied last, so per-record styles
+retain precedence. Cell contents and action buttons remain customizable through
+your column definitions.
+
+### Migrating from CSS overrides
+
+Remove selectors that depend on wrapper nesting, including rules such as:
+
+```css
+/* Remove this when adopting the styling API. */
+.table-card :deep(> div > div:first-child) {
+  display: none;
+}
+```
+
+When the toolbar is omitted, the table container can become the first child;
+keeping this selector can hide the table itself. Replace structural fixes with
+`embedded` and named overrides:
+
+```vue
+<DataTable
+  embedded
+  :show-search="false"
+  :ui="{ th: 'px-5 py-3 text-xs uppercase', td: 'px-5 py-4' }"
+  :pagination-ui="{ pageButtonActive: 'bg-blue-900 text-white' }"
+  :columns="columns"
+  :data="rows"
+  :pagination="pagination"
+/>
+```
+
+Keep application presets in a file such as `resources/js/lib/dataTableUi.ts`.
+Use complete Tailwind class strings so the app's scanner can discover them.
+Colors can also use existing CSS theme variables. Cell content, status badges,
+and Edit/Delete buttons remain in your column renderers; the library does not
+supply application-specific action styles.
+
+Class precedence is default styles, then the `embedded` preset, then the named
+`ui` override. Selected-row styling is merged after `ui.tr`, and `rowClassName`
+is applied last. Supplying no styling props keeps the normal default layout;
+the empty-toolbar removal applies whenever search and both toolbar slots are
+absent.
+
+### Pagination parts
+
+Use `paginationUi` on `DataTable`, or `ui` on standalone `DataTablePagination`:
+
+```vue
+<DataTablePagination :pagination="pagination" :ui="paginationUi" />
+```
+
+Available `DataTablePaginationUi` keys:
+
+| Area | Keys |
+| --- | --- |
+| Layout | `root`, `layout`, `summaryWrapper`, `summary`, `summaryValue` |
+| Page size | `perPage`, `perPageLabel`, `perPageSelect` |
+| Navigation | `nav`, `pageButton`, `pageButtonActive`, `previousButton`, `nextButton`, `ellipsis` |
+| Accessible labels and icons | `previousLabel`, `previousIcon`, `nextLabel`, `nextIcon` |
+
+`pageButton` applies to numbered, previous, and next buttons. The active page
+and previous/next overrides are merged after it. Pagination still follows the
+existing behavior: it is rendered only when there is more than one page.
+
 ## Features
 
 ### Core Features
-- **Search** with debounce
+- **Search** input; debounce is provided by the companion `usePagination` composable
 - **Pagination** with Laravel meta
-- **Sorting** (client & server-side)
+- **Sorting** events for server-side queries
 - **Custom Filters** with state persistence across pages
 - **Row selection** with bulk actions
 - **Row styling** with conditional class support
@@ -191,6 +342,9 @@ const {
 | `sortBy` | `string` | `null` | Current sort column |
 | `sortDirection` | `'asc'\|'desc'` | `'asc'` | Sort direction |
 | `enableRowSelection` | `boolean` | `false` | Enable row selection |
+| `ui` | `DataTableUi` | `{}` | Tailwind class overrides for named table parts |
+| `paginationUi` | `DataTablePaginationUi` | `{}` | Class overrides forwarded to pagination |
+| `embedded` | `boolean` | `false` | Remove padding/gap and the nested card shell |
 | `rowSelection` | `RowSelectionState` | `{}` | Selected rows state |
 | `getRowId` | `(row) => string \| number` | `(row) => row.id` | Get unique row ID (stringified internally) |
 | `showSelectionInfo` | `boolean` | `true` | Show selection info bar when rows are selected |
@@ -817,6 +971,35 @@ package no longer forces a downgrade on apps already on `tailwind-merge` v3.
 Install the major that matches your Tailwind CSS version: v2 for Tailwind CSS
 v3, v3 for Tailwind CSS v4.
 
+## Library development and verification
+
+`bun.lock` is the lockfile of record for this repository. Use a frozen install
+when checking out the library:
+
+```bash
+bun install --frozen-lockfile
+npm test
+```
+
+`npm test` builds the ESM and CommonJS bundles and generated declarations,
+checks the public styling types, then runs the Node component tests. The tests
+cover default behavior, embedded layout, reactive class merging, toolbar slots,
+loading/error/empty states, row selection, and pagination styling/events.
+
+Useful individual commands:
+
+```bash
+bun run build       # Rebuild dist and TypeScript declarations.
+npm run test:types  # Check the public type contract after a build.
+node --test tests/*.test.mjs
+bun run dev         # Watch and rebuild the library bundles.
+```
+
+`dist` and `node_modules` are generated and gitignored. Record pending changes
+under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+Choose the version and release date when preparing a release, rather than
+labeling unpublished changes as already available on npm.
+
 ## Related Packages
 
 - [`@toniel/laravel-tanstack-pagination`](https://github.com/toniel/laravel-tanstack-pagination) - Core composables (required)
@@ -845,7 +1028,7 @@ Contributions, issues and feature requests are welcome!
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for more details.
+See [Library development and verification](#library-development-and-verification) for build and test commands.
 
 ## 🐛 Known Issues
 

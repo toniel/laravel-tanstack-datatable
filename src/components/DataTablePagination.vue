@@ -2,6 +2,8 @@
 import type { LaravelPaginationResponse } from "@toniel/laravel-tanstack-pagination";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { computed } from "vue";
+import { cn } from "../lib/utils";
+import type { DataTablePaginationUi } from "../types/ui";
 import { useElementId } from "../lib/id";
 
 interface Props {
@@ -9,6 +11,7 @@ interface Props {
   perPageOptions?: number[];
   currentPerPage?: number;
   showPerPageSelector?: boolean;
+  ui?: DataTablePaginationUi;
 }
 
 interface Emits {
@@ -21,6 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
   perPageOptions: () => [10, 15, 25, 50, 100],
   currentPerPage: 10,
   showPerPageSelector: true,
+  ui: () => ({}),
 });
 
 const emit = defineEmits<Emits>();
@@ -95,29 +99,62 @@ const goToNextPage = () => {
 <template>
   <div
     v-if="pagination && pagination.meta.last_page > 1"
-    class="flex items-center justify-between border-t border-border bg-background px-4 py-3 sm:px-6"
+    :class="
+      cn(
+        'flex items-center justify-between border-t border-border bg-background px-4 py-3 sm:px-6',
+        ui.root,
+      )
+    "
   >
-    <div class="flex flex-1 flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-4">
-        <p class="hidden text-sm text-muted-foreground sm:block">
+    <div
+      :class="
+        cn(
+          'flex flex-1 flex-wrap items-center justify-between gap-4',
+          ui.layout,
+        )
+      "
+    >
+      <div :class="cn('flex items-center gap-4', ui.summaryWrapper)">
+        <p
+          :class="
+            cn('hidden text-sm text-muted-foreground sm:block', ui.summary)
+          "
+        >
           Showing
-          <span class="font-medium">{{ pagination.meta.from }}</span>
+          <span :class="cn('font-medium', ui.summaryValue)">{{
+            pagination.meta.from
+          }}</span>
           to
-          <span class="font-medium">{{ pagination.meta.to }}</span>
+          <span :class="cn('font-medium', ui.summaryValue)">{{
+            pagination.meta.to
+          }}</span>
           of
-          <span class="font-medium">{{ pagination.meta.total }}</span>
+          <span :class="cn('font-medium', ui.summaryValue)">{{
+            pagination.meta.total
+          }}</span>
           results
         </p>
       </div>
 
-      <div v-if="showPerPageSelector" class="flex items-center gap-2">
-        <label :for="perPageId" class="text-sm text-muted-foreground">
+      <div
+        v-if="showPerPageSelector"
+        :class="cn('flex items-center gap-2', ui.perPage)"
+      >
+        <label
+          :for="perPageId"
+          :class="cn('text-sm text-muted-foreground', ui.perPageLabel)"
+        >
           Rows per page:
         </label>
         <select
           :id="perPageId"
           :value="currentPerPage"
-          class="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+          :class="
+            cn(
+              'rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary',
+              ui.perPageSelect,
+            )
+          "
           @change="
             emit(
               'perPageChange',
@@ -137,17 +174,31 @@ const goToNextPage = () => {
 
       <div>
         <nav
-          class="relative z-0 inline-flex -space-x-px rounded-md shadow-sm"
+          :class="
+            cn(
+              'relative z-0 inline-flex -space-x-px rounded-md shadow-sm',
+              ui.nav,
+            )
+          "
           aria-label="Pagination"
         >
           <button
             type="button"
             :disabled="!canGoPrevious"
-            class="relative inline-flex items-center rounded-l-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+            :class="
+              cn(
+                'relative inline-flex items-center rounded-l-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50',
+                ui.pageButton,
+                ui.previousButton,
+              )
+            "
             @click="goToPreviousPage"
           >
-            <span class="sr-only">Previous</span>
-            <ChevronLeft class="h-5 w-5" aria-hidden="true" />
+            <span :class="cn('sr-only', ui.previousLabel)">Previous</span>
+            <ChevronLeft
+              :class="cn('h-5 w-5', ui.previousIcon)"
+              aria-hidden="true"
+            />
           </button>
 
           <template v-for="(page, index) in visiblePages" :key="index">
@@ -158,12 +209,16 @@ const goToNextPage = () => {
                 page === pagination.meta.current_page ? 'page' : undefined
               "
               :aria-label="`Go to page ${page}`"
-              :class="[
-                'relative inline-flex items-center border px-4 py-2 text-sm font-medium',
-                page === pagination.meta.current_page
-                  ? 'z-10 border-primary bg-primary/10 text-primary'
-                  : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700',
-              ]"
+              :class="
+                cn(
+                  'relative inline-flex items-center border px-4 py-2 text-sm font-medium',
+                  page === pagination.meta.current_page
+                    ? 'z-10 border-primary bg-primary/10 text-primary'
+                    : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700',
+                  ui.pageButton,
+                  page === pagination.meta.current_page && ui.pageButtonActive,
+                )
+              "
               @click="goToPage(page as number)"
             >
               {{ page }}
@@ -171,7 +226,12 @@ const goToNextPage = () => {
             <span
               v-else
               aria-hidden="true"
-              class="relative inline-flex items-center border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-400"
+              :class="
+                cn(
+                  'relative inline-flex items-center border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-400',
+                  ui.ellipsis,
+                )
+              "
             >
               ...
             </span>
@@ -180,11 +240,20 @@ const goToNextPage = () => {
           <button
             type="button"
             :disabled="!canGoNext"
-            class="relative inline-flex items-center rounded-r-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+            :class="
+              cn(
+                'relative inline-flex items-center rounded-r-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50',
+                ui.pageButton,
+                ui.nextButton,
+              )
+            "
             @click="goToNextPage"
           >
-            <span class="sr-only">Next</span>
-            <ChevronRight class="h-5 w-5" aria-hidden="true" />
+            <span :class="cn('sr-only', ui.nextLabel)">Next</span>
+            <ChevronRight
+              :class="cn('h-5 w-5', ui.nextIcon)"
+              aria-hidden="true"
+            />
           </button>
         </nav>
       </div>
